@@ -20,7 +20,7 @@ angular.module('angulartics', [])
 
     return {
       $get: function() { return api; },
-      autoTracking: function(value) { this.settings.tracking.auto = value; },
+      virtualPageviews: function(value) { this.settings.tracking.auto = value; },
       settings: settings,
       registerPageTrack: registerPageTrack,
       registerEventTrack: registerEventTrack
@@ -57,7 +57,7 @@ angular.module('angulartics', [])
           $groupDirective.applyBetweenComments('analytics-action-type', $element[0].nextSibling, $attrs.analyticsActionType);
         }
       }
-    }
+    };
   })
 
   .directive('analyticsTrack', function($groupDirective, $analytics) {
@@ -68,7 +68,7 @@ angular.module('angulartics', [])
           $groupDirective.applyBetweenComments('analytics-track', $element[0].nextSibling, $attrs.analyticsTrack);
         }
       }
-    }
+    };
   })
 
   .directive('analyticsTrack', function($analytics) {
@@ -78,25 +78,37 @@ angular.module('angulartics', [])
         element.tagName.toLowerCase()+':'+(element.type||'')) >= 0;
     }
 
-    function inferAction(element) {
+    function inferEventType(element) {
+      if (isCommand(element)) return 'click';
+      return 'click';
+    }
+
+    function inferEventName(element) {
       if (isCommand(element)) return element.innerText || element.value;
+      return element.id || element.name || element.tagName;
+    }
+
+    function isProperty(name) {
+      return name.substr(0, 9) === 'analytics' && ['track', 'event'].indexOf(name.substr(10)) === -1;
     }
 
     return {
       restrict: 'A',
       scope: false,
       link: function($scope, $element, $attrs) {
-        var eventType = $attrs.analyticsTrack || 'click',
-            actionType = $attrs.analyticsActionType || 'Event',
-            action = $attrs.analyticsAction || inferAction($element[0]),
-            identifier = $attrs.analyticsIdentifier,
-            value = $attrs.analyticsValue;
+        var eventType = $attrs.analyticsTrack || inferEventType($element[0]),
+            eventName = $attrs.analyticsEvent || inferEventName($element[0]);
 
-        if (actionType && action) {
-          angular.element($element[0]).bind(eventType, function() {
-            $analytics.eventTrack(actionType, action, identifier, value);
-          });
-        }
+        var properties = {};
+        angular.forEach($attrs.$attr, function(attr, name) {
+          if (isProperty(attr)) {
+            properties[name.slice(9)] = $attrs[name];
+          }
+        });
+
+        angular.element($element[0]).bind(eventType, function() {
+          $analytics.eventTrack(eventName, properties);
+        });
       }
     };
   });

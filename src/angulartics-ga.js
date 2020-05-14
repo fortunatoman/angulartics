@@ -5,11 +5,13 @@ angular.module('angulartics.ga', ['angulartics'])
   .config(function($analyticsProvider) {
 
     $analyticsProvider.registerPageTrack(function(path) {
-      window._gaq.push(['_trackPageview', path]);
+    	if (window._gaq) window._gaq.push(['_trackPageview', path]);
+    	if (window.ga) ga('send', 'pageview', path);
     });
 
-    $analyticsProvider.registerEventTrack(function(category, action, label, value, implicitCount) {
-      window._gaq.push(['_trackEvent', category, action, label, value, implicitCount]);
+    $analyticsProvider.registerEventTrack(function(action, properties) {
+      if (window._gaq) window._gaq.push(['_trackEvent', properties.category, action, properties.label, properties.value]);
+      if (window.ga) window.ga('send', 'event', properties.category, action, properties.label, properties.value);
     });
 
   });
